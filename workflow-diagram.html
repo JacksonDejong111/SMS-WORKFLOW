@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calendar SMS Reminder — Workflow Diagram</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #0f1117;
+    color: #e1e4ea;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .header {
+    text-align: center;
+    padding: 40px 20px 20px;
+  }
+  .header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #60a5fa, #a78bfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 6px;
+  }
+  .header p {
+    color: #8b8fa3;
+    font-size: 14px;
+  }
+
+  /* ── Canvas ───────────────────────────────────── */
+  .canvas {
+    max-width: 1100px;
+    margin: 30px auto;
+    padding: 0 20px 60px;
+    position: relative;
+  }
+
+  /* ── Flow row ─────────────────────────────────── */
+  .flow {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0;
+    flex-wrap: nowrap;
+    margin-bottom: 20px;
+  }
+
+  /* ── Node ──────────────────────────────────────── */
+  .node {
+    width: 180px;
+    border-radius: 14px;
+    padding: 20px 16px;
+    text-align: center;
+    position: relative;
+    cursor: default;
+    transition: transform 0.2s, box-shadow 0.2s;
+    flex-shrink: 0;
+  }
+  .node:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+  }
+
+  .node .icon {
+    font-size: 32px;
+    margin-bottom: 10px;
+    display: block;
+  }
+  .node .label {
+    font-weight: 600;
+    font-size: 14px;
+    margin-bottom: 6px;
+  }
+  .node .desc {
+    font-size: 11px;
+    line-height: 1.4;
+    opacity: 0.75;
+  }
+
+  /* Node colors */
+  .node.trigger  { background: #1a2332; border: 1.5px solid #2563eb; }
+  .node.google   { background: #1e2a1e; border: 1.5px solid #22c55e; }
+  .node.process  { background: #2a2420; border: 1.5px solid #f59e0b; }
+  .node.decision { background: #2a1f2e; border: 1.5px solid #a855f7; border-radius: 14px; }
+  .node.action   { background: #1a2025; border: 1.5px solid #06b6d4; }
+  .node.store    { background: #2a2020; border: 1.5px solid #ef4444; }
+  .node.output   { background: #1f2a2a; border: 1.5px solid #14b8a6; }
+  .node.skip     { background: #1e1e22; border: 1.5px solid #6b7280; }
+
+  .node.trigger  .icon { filter: drop-shadow(0 0 6px #2563eb88); }
+  .node.google   .icon { filter: drop-shadow(0 0 6px #22c55e88); }
+  .node.process  .icon { filter: drop-shadow(0 0 6px #f59e0b88); }
+  .node.decision .icon { filter: drop-shadow(0 0 6px #a855f788); }
+  .node.action   .icon { filter: drop-shadow(0 0 6px #06b6d488); }
+  .node.store    .icon { filter: drop-shadow(0 0 6px #ef444488); }
+  .node.output   .icon { filter: drop-shadow(0 0 6px #14b8a688); }
+  .node.skip     .icon { filter: drop-shadow(0 0 6px #6b728088); }
+
+  /* ── Arrows ────────────────────────────────────── */
+  .arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 60px;
+    flex-shrink: 0;
+    color: #4b5068;
+    font-size: 22px;
+    padding-top: 20px;
+    position: relative;
+  }
+  .arrow::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 8px;
+    right: 18px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #4b5068);
+    margin-top: 0px;
+  }
+  .arrow-label {
+    position: absolute;
+    top: 4px;
+    font-size: 9px;
+    color: #6b7280;
+    white-space: nowrap;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── Vertical arrow ────────────────────────────── */
+  .v-arrow {
+    text-align: center;
+    color: #4b5068;
+    font-size: 22px;
+    padding: 6px 0;
+    margin: 0 auto;
+    width: 40px;
+  }
+
+  /* ── Branch container ──────────────────────────── */
+  .branch {
+    display: flex;
+    justify-content: center;
+    gap: 80px;
+    margin: 0 auto;
+    position: relative;
+  }
+  .branch-path {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .branch-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 3px 12px;
+    border-radius: 20px;
+  }
+  .branch-label.yes { color: #22c55e; background: #22c55e18; }
+  .branch-label.no  { color: #ef4444; background: #ef444418; }
+
+  /* ── Loop-back indicator ───────────────────────── */
+  .loop-back {
+    text-align: center;
+    margin: 20px auto 0;
+    padding: 12px 24px;
+    border: 1.5px dashed #3b3f54;
+    border-radius: 10px;
+    max-width: 380px;
+    font-size: 12px;
+    color: #8b8fa3;
+    background: #13151b;
+  }
+  .loop-back .icon { font-size: 16px; margin-right: 6px; }
+
+  /* ── Legend ─────────────────────────────────────── */
+  .legend {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 40px auto 0;
+    padding: 16px 24px;
+    background: #161822;
+    border-radius: 12px;
+    max-width: 800px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #8b8fa3;
+  }
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+
+  /* ── Tooltip on hover ──────────────────────────── */
+  .node .tooltip {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1e2030;
+    border: 1px solid #2a2e42;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: #c8cbd6;
+    width: 220px;
+    text-align: left;
+    z-index: 10;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  }
+  .node .tooltip strong { color: #e1e4ea; }
+  .node:hover .tooltip { display: block; }
+
+  /* ── File badge ────────────────────────────────── */
+  .file-badge {
+    display: inline-block;
+    background: #ffffff0d;
+    border: 1px solid #ffffff15;
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 10px;
+    color: #9ca3af;
+    margin-top: 4px;
+  }
+
+  /* ── Responsive ────────────────────────────────── */
+  @media (max-width: 900px) {
+    .flow { flex-wrap: wrap; justify-content: center; gap: 10px; }
+    .arrow { width: 40px; }
+    .node { width: 150px; padding: 14px 10px; }
+    .branch { gap: 30px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Calendar SMS Reminder Workflow</h1>
+  <p>Automated appointment reminders via Google Calendar + Twilio</p>
+</div>
+
+<div class="canvas">
+
+  <!-- Row 1: Trigger → Calendar → Extract -->
+  <div class="flow">
+    <div class="node trigger">
+      <div class="tooltip">
+        <strong>Schedule Trigger</strong><br>
+        Runs every 5 minutes (configurable via <code>POLL_INTERVAL_MINUTES</code>).<br>
+        Use <code>--once</code> flag for cron mode.
+      </div>
+      <span class="icon">&#9200;</span>
+      <div class="label">Schedule Trigger</div>
+      <div class="desc">Every 5 minutes<br>or <code>--once</code> for cron</div>
+      <div class="file-badge">index.js</div>
+    </div>
+
+    <div class="arrow">
+      <span>&#10132;</span>
+    </div>
+
+    <div class="node google">
+      <div class="tooltip">
+        <strong>Google Calendar API</strong><br>
+        Fetches events starting in 50–70 min window.<br>
+        Uses OAuth2 with auto token refresh.<br>
+        Skips all-day events.
+      </div>
+      <span class="icon">&#128197;</span>
+      <div class="label">Fetch Events</div>
+      <div class="desc">Google Calendar API<br>50–70 min window</div>
+      <div class="file-badge">calendar.js</div>
+    </div>
+
+    <div class="arrow">
+      <span class="arrow-label">events[]</span>
+      <span>&#10132;</span>
+    </div>
+
+    <div class="node process">
+      <div class="tooltip">
+        <strong>Parse Event Data</strong><br>
+        Extracts customer name from title (strips "Appointment -" prefix).<br>
+        Extracts phone via regex: <code>Phone: +1XXXXXXXXXX</code><br>
+        Falls back to extendedProperties.
+      </div>
+      <span class="icon">&#9881;&#65039;</span>
+      <div class="label">Parse Event</div>
+      <div class="desc">Extract name + phone<br>from title &amp; description</div>
+      <div class="file-badge">calendar.js</div>
+    </div>
+
+    <div class="arrow">
+      <span>&#10132;</span>
+    </div>
+
+    <div class="node decision">
+      <div class="tooltip">
+        <strong>Validation Gate</strong><br>
+        Checks: Has phone number? Not an all-day event?<br>
+        Events without phone log a warning and are skipped.
+      </div>
+      <span class="icon">&#10067;</span>
+      <div class="label">Has Phone?</div>
+      <div class="desc">Validate customer<br>contact info</div>
+      <div class="file-badge">index.js</div>
+    </div>
+  </div>
+
+  <!-- Branch: Yes / No from "Has Phone?" -->
+  <div class="branch">
+    <div class="branch-path">
+      <span class="branch-label yes">&#10003; Yes</span>
+      <span class="v-arrow">&#11015;</span>
+
+      <div class="node store">
+        <div class="tooltip">
+          <strong>Duplicate Check</strong><br>
+          Queries SQLite by event ID.<br>
+          If already notified, skips.<br>
+          DB auto-cleans records &gt; 7 days.
+        </div>
+        <span class="icon">&#128451;&#65039;</span>
+        <div class="label">Already Sent?</div>
+        <div class="desc">SQLite duplicate check<br>by event ID</div>
+        <div class="file-badge">db.js</div>
+      </div>
+
+      <span class="v-arrow">&#11015; <span style="font-size:10px;color:#6b7280">NEW</span></span>
+
+      <div class="node action">
+        <div class="tooltip">
+          <strong>Send SMS via Twilio</strong><br>
+          Message: "Hi [Name], this is a reminder that your appointment with [You] is in 1 hour at [Time]."<br>
+          Skipped in <code>--dry-run</code> mode.
+        </div>
+        <span class="icon">&#128172;</span>
+        <div class="label">Send SMS</div>
+        <div class="desc">Twilio API<br>"Your appt is in 1 hr"</div>
+        <div class="file-badge">sms.js</div>
+      </div>
+
+      <span class="v-arrow">&#11015;</span>
+
+      <div class="node output">
+        <div class="tooltip">
+          <strong>Record Notification</strong><br>
+          Saves event_id, phone, timestamp, customer name to SQLite.<br>
+          Persists to <code>data/notifications.db</code>.
+        </div>
+        <span class="icon">&#9989;</span>
+        <div class="label">Record Sent</div>
+        <div class="desc">Save to SQLite<br>prevent re-send</div>
+        <div class="file-badge">db.js</div>
+      </div>
+    </div>
+
+    <div class="branch-path">
+      <span class="branch-label no">&#10007; No</span>
+      <span class="v-arrow">&#11015;</span>
+
+      <div class="node skip">
+        <div class="tooltip">
+          <strong>Skip &amp; Warn</strong><br>
+          Logs: "No phone number found for event [title]"<br>
+          Suggests adding <code>Phone: +1XXX</code> to event description.
+        </div>
+        <span class="icon">&#9888;&#65039;</span>
+        <div class="label">Log Warning</div>
+        <div class="desc">Skip event<br>log missing phone</div>
+        <div class="file-badge">index.js</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loop-back -->
+  <div class="loop-back">
+    <span class="icon">&#128260;</span>
+    Loop: process repeats for each event, then waits for next poll cycle (5 min)
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#2563eb"></div> Trigger</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#22c55e"></div> Google API</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div> Processing</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#a855f7"></div> Decision</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#06b6d4"></div> SMS Action</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div> Database</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#14b8a6"></div> Confirmation</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#6b7280"></div> Skip / Warn</div>
+  </div>
+
+</div>
+
+</body>
+</html>

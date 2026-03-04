@@ -1,0 +1,15 @@
+version: "3.8"
+
+services:
+  reminder:
+    build: .
+    container_name: calendar-sms-reminder
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - reminder-data:/app/data
+    ports:
+      - "${HEALTH_PORT:-8080}:${HEALTH_PORT:-8080}"
+
+volumes:
+  reminder-data:
