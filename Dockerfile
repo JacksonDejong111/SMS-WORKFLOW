@@ -9,9 +9,8 @@ RUN npm ci --omit=dev
 # Copy source
 COPY src/ ./src/
 
-# Persistent volume for SQLite
+# Data directory for SQLite (mount a Railway volume to /app/data in settings)
 RUN mkdir -p /app/data
-VOLUME /app/data
 
 # Health check hits the built-in HTTP endpoint
 HEALTHCHECK --interval=60s --timeout=5s --start-period=10s --retries=3 \
